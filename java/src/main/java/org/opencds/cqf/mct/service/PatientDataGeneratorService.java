@@ -55,7 +55,7 @@ public class PatientDataGeneratorService {
       VersionedIdentifier versionedIdentifier =
               new VersionedIdentifier().withId("CMS104TestDataGenerator").withVersion("1.0.0");
       File cqlFile = new File(Objects.requireNonNull(Objects.requireNonNull(ClasspathUtil.class.getClassLoader().getResource(
-              "configuration/patient-data-gen-libraries/" + "CMS104TestDataGenerator" + ".cql")).getFile(), "UTF-8"));
+              "configuration/patient-data-gen-libraries/" + "2026CMS104TestDataGenerator" + ".cql")).getFile(), "UTF-8"));
       ModelManager modelManager = new ModelManager();
       LibraryManager libraryManager = new LibraryManager(modelManager);
       LibrarySourceLoader librarySourceLoader = new PriorityLibrarySourceLoader();
