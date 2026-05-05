@@ -4,6 +4,7 @@ using FHIR version '4.0.1'
 
 parameter MeasurementPeriod default Interval[@2026-01-01T00:00:00.000Z, @2027-01-01T00:00:00.000Z)
 parameter NumberOfTests default 200
+parameter MeasureId default 'CMS104'
 
 define NumberOfTestCases:
     (expand { Interval[ToQuantity(0), ToQuantity(NumberOfTests)] } per ToQuantity(1)) exapandResult
@@ -18,6 +19,9 @@ define InNumeratorCount:
 
 define OtherPopulationsCount:
     GetNumberOfTestCasesList(Truncate(Round(Length(NumberOfTestCases) * 0.1)))
+
+define function BuildTestCaseId(population String, count Integer):
+    MeasureId + '-' + ToString(NumberOfTests) + 'N-' + population + '-' + ToString(count)
 
 define function getRandomNumber() returns Decimal : external
 
@@ -229,7 +233,7 @@ define function BuildRandomTestCase(TestCaseId String, count Integer, PatientRef
 
 define BuildIneligibleTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'ineligible-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('ineligible', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -237,7 +241,7 @@ define BuildIneligibleTestCases:
 
 define BuildInInitialPopulationTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'in-initial-population-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('in-initial-population', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -245,7 +249,7 @@ define BuildInInitialPopulationTestCases:
 
 define BuildInNumeratorTestCases:
     InNumeratorCount C
-        let TestCaseId: 'in-numerator-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('in-numerator', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(InNumeratorCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -253,7 +257,7 @@ define BuildInNumeratorTestCases:
 
 define BuildDenominatorExclusionDischargeTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denex-discharge-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denex-discharge', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, true)
@@ -261,7 +265,7 @@ define BuildDenominatorExclusionDischargeTestCases:
 
 define BuildDenominatorExclusionComfortServiceRequestTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denex-cm-sr-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denex-cm-sr', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -269,7 +273,7 @@ define BuildDenominatorExclusionComfortServiceRequestTestCases:
 
 define BuildDenominatorExclusionComfortProcedureTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denex-cm-proc-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denex-cm-proc', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -277,7 +281,7 @@ define BuildDenominatorExclusionComfortProcedureTestCases:
 
 define BuildDenominatorExceptionMedicationNotRequestedTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denexc-mnr-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denexc-mnr', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -285,7 +289,7 @@ define BuildDenominatorExceptionMedicationNotRequestedTestCases:
 
 define BuildDenominatorExceptionTaskRejectedTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denexc-task-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denexc-task', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)
@@ -293,7 +297,7 @@ define BuildDenominatorExceptionTaskRejectedTestCases:
 
 define BuildDenominatorExceptionPharmacologicalContraindicationTestCases:
     OtherPopulationsCount C
-        let TestCaseId: 'denexc-pharm-' + ToString(C),
+        let TestCaseId: BuildTestCaseId('denexc-pharm', C),
             PatientReference: 'Patient/' + TestCaseId,
             IsMale: C <= (Last(OtherPopulationsCount) / 2),
             Result: BuildRandomTestCase(TestCaseId, C, PatientReference, IsMale, false)

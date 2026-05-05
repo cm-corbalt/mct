@@ -12,7 +12,11 @@ import org.cqframework.cql.cql2elm.PriorityLibrarySourceLoader;
 import org.cqframework.cql.elm.execution.Library;
 import org.cqframework.cql.elm.execution.VersionedIdentifier;
 import org.hl7.fhir.r4.model.Bundle;
+import org.hl7.fhir.r4.model.Group;
 import org.hl7.fhir.r4.model.IntegerType;
+import org.hl7.fhir.r4.model.Patient;
+import org.hl7.fhir.r4.model.Reference;
+import org.hl7.fhir.r4.model.Resource;
 import org.opencds.cqf.cql.engine.data.DataProvider;
 import org.opencds.cqf.cql.engine.data.ExternalFunctionProvider;
 import org.opencds.cqf.cql.engine.data.SystemExternalFunctionProvider;
@@ -27,11 +31,13 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 /**
  * The Patient Data Generator Service logic for the {@link org.opencds.cqf.mct.api.GeneratePatientDataAPI}.
  */
 public class PatientDataGeneratorService {
+   private static final String GENERATED_PATIENT_BASE = "-generated";
    private final DataProvider dataProvider;
    private static final Random randomNumberGenerator = new Random();
 
@@ -39,7 +45,16 @@ public class PatientDataGeneratorService {
     * Instantiates a new Patient Data Generator Service.
     */
    public PatientDataGeneratorService() {
-      dataProvider = SpringContext.getBean(DataProvider.class);
+      this(SpringContext.getBean(DataProvider.class));
+   }
+
+   /**
+    * Instantiates a new Patient Data Generator Service with the provided data provider.
+    *
+    * @param dataProvider the data provider used by the CQL execution context
+    */
+   public PatientDataGeneratorService(DataProvider dataProvider) {
+      this.dataProvider = dataProvider;
    }
 
    /**
@@ -65,6 +80,14 @@ public class PatientDataGeneratorService {
       librarySourceLoader.registerProvider(librarySourceProvider);
       CqlTranslatorOptions options = CqlTranslatorOptions.defaultOptions();
       CqlTranslator translator = CqlTranslator.fromFile(cqlFile, modelManager, libraryManager, null, options);
+      if (!translator.getErrors().isEmpty()) {
+         String errors = translator.getErrors().stream()
+                 .map(error -> error.getLocator() == null
+                         ? error.getMessage()
+                         : error.getLocator().toLocator() + " " + error.getMessage())
+                 .collect(Collectors.joining(System.lineSeparator()));
+         throw new IllegalArgumentException(errors);
+      }
       Library library = new JsonCqlLibraryReader().read(translator.toJson());
       Context context = new Context(library);
       if (numTestCases != null) {
@@ -77,7 +100,38 @@ public class PatientDataGeneratorService {
       context.registerDataProvider("http://hl7.org/fhir", dataProvider);
       Object result = context.resolveExpressionRef("TestDataGenerationResult").evaluate(context);
 
-      return (Bundle) result;
+      Bundle bundle = (Bundle) result;
+      String measureId = "cms104"; 
+      appendGeneratedPatientGroup(bundle, numTestCases, measureId);
+      return bundle;
+   }
+
+   private void appendGeneratedPatientGroup(Bundle bundle, int numTestCases, String measureId) {
+      Group group = new Group()
+              .setActive(true)
+              .setType(Group.GroupType.PERSON)
+              .setActual(true)
+              .setName("Generated patients");
+      String groupIdentifier = measureId + "-" + 
+         Integer.toString(numTestCases) + 
+         "N" + GENERATED_PATIENT_BASE;
+      group.setId(groupIdentifier);
+
+      for (Bundle.BundleEntryComponent entry : bundle.getEntry()) {
+         Resource resource = entry.getResource();
+         if (resource instanceof Patient) {
+            String patientId = resource.getIdElement().getIdPart();
+            if (patientId != null && !patientId.isBlank()) {
+               group.addMember().setEntity(new Reference("Patient/" + patientId));
+            }
+         }
+      }
+
+      group.setQuantity(group.getMember().size());
+      Bundle.BundleEntryComponent groupEntry = bundle.addEntry().setResource(group);
+      groupEntry.getRequest()
+              .setMethod(Bundle.HTTPVerb.PUT)
+              .setUrl("Group/" + groupIdentifier);
    }
 
    /**
