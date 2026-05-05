@@ -2,7 +2,7 @@ library CMS104TestDataGenerator version '1.0.0'
 
 using FHIR version '4.0.1'
 
-parameter MeasurementPeriod default Interval[@2022-01-01, @2022-03-31]
+parameter MeasurementPeriod default Interval[@2026-01-01, @2026-12-31]
 parameter NumberOfTests default 200
 
 define NumberOfTestCases:

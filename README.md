@@ -41,5 +41,9 @@ For feedback and questions please submit an issue to this repository or on the [
 ### $generate-patient-data endpoint
 
 ```bash
-curl -s "http://localhost:8088/mct/\$generate-patient-data?numTestCases=1"
+curl -s "http://localhost:8088/mct/\$generate-patient-data?numTestCases=10"
 ```
+
+As originally configured, the endpoint defaults to generating 200 cases, and will accept parameters between 10 and 200.
+
+The endpoint uses the `numTestCases` url parameter to set a `NumberofTests` parameter that it passes to the CQL engine. The CQL engine can evaluate and return a JSON response of a bundle containing the data. The bundle orders data one patient at a time: there is Patient resource followed by any associated Condition/Encounter/MedicationRequest resources. 

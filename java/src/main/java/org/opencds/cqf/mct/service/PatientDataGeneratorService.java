@@ -46,7 +46,7 @@ public class PatientDataGeneratorService {
     * Generate test cases for the CMS104 pilot measure
     *
     * @see org.opencds.cqf.mct.api.GeneratePatientDataAPI#generatePatientData(IntegerType)
-    * @param numTestCases the number of test cases to generate (200 by default)
+    * @param numTestCases the number of test cases to generate (200 by default, defined in the CQL)
     * @return the bundle of test cases containing the patient data
     * @throws IOException           when the cql file does not exist or is malformed
     * @throws NoSuchMethodException when the external function method is not present
@@ -68,8 +68,8 @@ public class PatientDataGeneratorService {
       Library library = new JsonCqlLibraryReader().read(translator.toJson());
       Context context = new Context(library);
       if (numTestCases != null) {
-         // min 10, max 200
-         Integer validTestCaseCount = numTestCases < 10 ? 10 : numTestCases > 200 ? 200 : numTestCases;
+         // min 10, max 1000, default is 200 (in the CQL)
+         Integer validTestCaseCount = numTestCases < 10 ? 10 : numTestCases > 1000 ? 1000 : numTestCases;
          context.setParameter(null, "NumberOfTests", validTestCaseCount);
       }
       ExternalFunctionProvider externalFunctionProvider = new SystemExternalFunctionProvider(Collections.singletonList(PatientDataGeneratorService.class.getMethod("getRandomNumber")));
