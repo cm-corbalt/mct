@@ -23,7 +23,7 @@ For feedback and questions please submit an issue to this repository or on the [
 
 ### Steps
 1. Open a terminal and navigate to the 'docker' directory from the root (e.g. `cd docker`)
-2. Standup services with `docker-compose up --build`
+2. Standup services with `docker-compose up --build -d`
   - Once the build is complete, 4 images will be running; the frontend (localhost:3000), the backend (localhost:8088), and 2 HAPI FHIR servers (localhost:8080/fhir and localhost:8082/fhir), which serve as the facilities.
 3. Load data with `./bin/load_local_data.sh` or use a HTTP client like Postman to load the patient test data bundles
   - The bundles can be found here: `java/src/main/resources/configuration/test-bundles`.
@@ -37,3 +37,13 @@ For feedback and questions please submit an issue to this repository or on the [
 8. Select the patients you would like to include in the report
 9. Select the date range (or measurement period) - NOTE that the current test only works with Q1
 10. Select the Get Report button - the current performance is ~1 sec per patient (so ~100 sec for the single-facility and ~200 sec for the multiple-facility)
+
+### $generate-patient-data endpoint
+
+```bash
+curl -s "http://localhost:8088/mct/\$generate-patient-data?numTestCases=10"
+```
+
+As originally configured, the endpoint defaults to generating 200 cases, and will accept parameters between 10 and 200.
+
+The endpoint uses the `numTestCases` url parameter to set a `NumberofTests` parameter that it passes to the CQL engine. The CQL engine can evaluate and return a JSON response of a bundle containing the data. The bundle orders data one patient at a time: there is Patient resource followed by any associated Condition/Encounter/MedicationRequest resources. 
